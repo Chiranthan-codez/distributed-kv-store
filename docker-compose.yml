@@ -1,0 +1,58 @@
+version: "3.9"
+
+# Spins up the full 3-node cluster. Build once with `docker compose build`
+# (after running the one-time protoc step locally — see README), then
+# `docker compose up`.
+#
+# Try it:
+#   docker compose up -d
+#   go run ./cmd/client --peers=node1=localhost:8001,node2=localhost:8002,node3=localhost:8003 put user1 John
+#   go run ./cmd/client --peers=node1=localhost:8001,node2=localhost:8002,node3=localhost:8003 get user1
+#
+# Simulate a node crash (for the fault-tolerance tests described in the
+# original spec):
+#   docker compose stop node1
+#   go run ./cmd/client --peers=node1=localhost:8001,node2=localhost:8002,node3=localhost:8003 get user1
+#   (the client SDK fails over to whichever node won the new election)
+
+services:
+  node1:
+    build: .
+    command:
+      - --id=node1
+      - --listen=:8001
+      - --peers=node1=node1:8001,node2=node2:8001,node3=node3:8001
+      - --data-dir=/data
+    ports:
+      - "8001:8001"
+    volumes:
+      - node1-data:/data
+
+  node2:
+    build: .
+    command:
+      - --id=node2
+      - --listen=:8001
+      - --peers=node1=node1:8001,node2=node2:8001,node3=node3:8001
+      - --data-dir=/data
+    ports:
+      - "8002:8001"
+    volumes:
+      - node2-data:/data
+
+  node3:
+    build: .
+    command:
+      - --id=node3
+      - --listen=:8001
+      - --peers=node1=node1:8001,node2=node2:8001,node3=node3:8001
+      - --data-dir=/data
+    ports:
+      - "8003:8001"
+    volumes:
+      - node3-data:/data
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
